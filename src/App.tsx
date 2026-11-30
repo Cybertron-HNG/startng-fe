@@ -27,6 +27,7 @@ import { CreatorsPage, CreatorsSection } from "./Creators";
 import PageParts from "./features/PageParts";
 import { useFeature } from "./features/flags";
 import { LeaderboardPage, TournamentBanner, TournamentPage, useTournament } from "./Tournament";
+import { useMajorMode } from "./majorMode";
 import { ABOUT, QUESTIONS } from "./home-copy";
 
 // Set when a game sent the user here to sign in: we send them back afterwards.
@@ -42,9 +43,6 @@ if (openProfile || openSignIn || openFavorites) history.replaceState(null, "", l
 
 // The homepage shows the first few games; /games has them all, a page at a time.
 const HOME_GAMES = 8;
-// Under them, every game by name, A to Z (the API writes the same list for search engines: HOME_GAMES_LISTED).
-const AZ_GAMES = 200;
-const byTitle = (g: Game) => g.title.toLowerCase(); // plain code-point order, the same as the API's sort
 const PER_PAGE = 20;
 const pageFromUrl = () => Math.max(1, Number.parseInt(new URLSearchParams(location.search).get("page") ?? "1", 10) || 1);
 
@@ -176,6 +174,7 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
   const favs = useFavorites(user);
   // Today's tournament: the homepage banner, the badge on game pages, and /tournament.
   const tournament = useTournament(user, view === "home" || gamePage || tournamentPage);
+  const majorMode = useMajorMode(); // a running major hides the daily tournament banner on the homepage
 
   // The Hangout is always first; the rest come from the API (newest first). The homepage shows the
   // most played this week; ties keep the newest first.
@@ -185,7 +184,8 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
   // What the search box suggests: game names and their creators.
   const suggestions = useMemo(() => [HANGOUT, ...(games ?? [])].flatMap((g) => [g.title, g.by]), [games]);
   const everyCard = [HANGOUT, ...(allGames ? community : popular)];
-  const cards = filters.apply(searching ? everyCard.filter((g) => matches(q, g.title, g.host, g.by)) : everyCard);
+  // Searching a word that only appears in a game's description must find it, as it already does on /creators.
+  const cards = filters.apply(searching ? everyCard.filter((g) => matches(q, g.title, g.host, g.by, g.description ?? "")) : everyCard);
   // What this page shows: the first HOME_GAMES on the homepage, one page of them on /games.
   const pages = Math.max(1, Math.ceil(cards.length / PER_PAGE));
   const current = Math.min(page, pages); // a search or filter past its last page shows the last one
@@ -408,7 +408,8 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
         </section>
         )}
 
-        {view === "home" && <TournamentBanner tournament={tournament.tournament} />}
+        {/* While a major runs it takes the daily tournament's place on the homepage (majorMode.ts); wait for the answer so the banner doesn't flash. */}
+        {view === "home" && majorMode.ready && !majorMode.running && <TournamentBanner tournament={tournament.tournament} />}
         {view === "home" && <PageParts page="home" user={user} onSignIn={() => setSignInOpen(true)} games={community} />}
 
         {(view === "home" || allGames) && (
@@ -469,16 +470,6 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
                 <a className="btn" href="/games">See all {cards.length} games →</a>
               </div>
             )
-          )}
-          {view === "home" && community.length > 0 && (
-            <details className="az-games">
-              <summary>Every game on start.ng, A to Z ({community.length})</summary>
-              <ul>
-                {[...community].sort((a, b) => byTitle(a) < byTitle(b) ? -1 : byTitle(a) > byTitle(b) ? 1 : 0).slice(0, AZ_GAMES).map((g) => (
-                  <li key={g.slug}><a href={`/games/${g.slug}`}>{g.title}</a> <span>by {g.by}</span></li>
-                ))}
-              </ul>
-            </details>
           )}
         </section>
         )}
