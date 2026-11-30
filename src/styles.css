@@ -6,6 +6,7 @@
   --scrim: rgba(41, 42, 35, .45); --shimmer: #efede2; --code-bg: #292a23; --legendary-bg: #fafff0; --banner-tint: #f1fbd2;
   --dot: rgba(41, 42, 35, .16); --danger: #c0392b; --ok: #2e7d32; --warn-ink: #8a6d00; --star: #8f5d00; /* a picked rating star: deep gold, darker than --muted on --bg and --card (catalog RatingBox) */
   --warn-bg: #fff7d6; --warn-line: #f0d77a; --bad-bg: #fdecea; --bad-line: #f3b8b0;
+  --hazard: #f7c600; --hazard-deep: #ebb500; --hazard-ink: #292a23; /* maintenance mode's tape: yellow and the site's dark brown, the same in dark mode */
   /* wardrobe item rarities (src/features/wardrobe): at least 4.5:1 with the --on-solid label text, in both themes */
   /* the text and shading on a coloured card (a category tile): white on a darkened gradient, a little darker in dark mode */
   --on-art: #fff; --art-shade: rgba(0, 0, 0, .5); --art-text-shadow: rgba(0, 0, 0, .35);
@@ -20,6 +21,7 @@
   --scrim: rgba(20, 21, 17, .65); --shimmer: #44453b; --code-bg: #1f201b; --legendary-bg: #38402a; --banner-tint: #343b27;
   --dot: rgba(246, 245, 238, .12); --danger: #ff8a7d; --ok: #7fd884; --warn-ink: #e6c34d; --star: #f7c948;
   --warn-bg: #4a4220; --warn-line: #7a6a2a; --bad-bg: #4a2a26; --bad-line: #7d4a43;
+  --hazard: #f7c600; --hazard-deep: #ebb500; --hazard-ink: #292a23;
   --r-common: #a6a79b; --r-uncommon: #5fcf82; --r-rare: #6f9bf0; --r-epic: #b383ef; --r-legendary: #f5a640; --r-limited: #f27aa3;
   color-scheme: dark;
 }
@@ -1168,3 +1170,47 @@ option { background: var(--card); color: var(--ink); }
 .log-filters label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
 .log-filters .datefield-button { min-width: 168px; padding: 7px 12px; font-size: .9rem; }
 .log-count { margin: 10px 0 6px; color: var(--muted); font-size: .85rem; }
+
+/* Maintenance mode (src/maintenance.tsx): the page everyone but admins sees while the site is closed, the banner admins see
+   past it, and the switch in Admin > Maintenance. */
+.maint { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 32px 16px; background: var(--bg); }
+.maint-card { width: 100%; max-width: 520px; display: grid; justify-items: center; gap: 14px; padding: 36px 28px 30px; text-align: center;
+  background: var(--card); border: 1.5px solid var(--ink); border-radius: 28px; box-shadow: 8px 8px 0 var(--lime); }
+.maint-logo { margin-bottom: 4px; }
+.maint-art { width: 230px; height: auto; margin: 2px 0 0; overflow: visible; }
+.maint-art-disc { fill: var(--lime); }
+.maint-art-tool path { fill: none; stroke: var(--hazard-ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.maint-art-tape { stroke: var(--hazard-ink); stroke-width: 1.5; }
+.maint-art-tape-y { fill: var(--hazard); }
+.maint-art-tape-k { fill: var(--hazard-ink); }
+.maint h1 { margin: 0; font-size: clamp(1.7rem, 6vw, 2.3rem); line-height: 1.05; letter-spacing: -.04em; text-wrap: balance; }
+.maint-lead { margin: 0; max-width: 34ch; font-size: 1.08rem; line-height: 1.5; color: var(--text-2); }
+.maint-small { margin: 0; font-size: .9rem; color: var(--muted); }
+.maint-small a { color: var(--ink); text-decoration: underline; }
+.maint-admin { width: 100%; display: grid; gap: 12px; justify-items: center; margin-top: 8px; padding: 16px; border-radius: 16px; background: var(--banner-tint); }
+.maint-admin p { margin: 0; font-size: .95rem; line-height: 1.45; }
+.maint-signin { margin-top: 6px; font-size: .88rem; color: var(--muted); }
+.maint-google { display: grid; gap: 8px; justify-items: center; margin-top: 4px; }
+.maint-banner { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px;
+  padding: 9px 16px 15px; background: var(--lime); color: var(--on-lime); font-size: .92rem; text-align: center; }
+.maint-banner::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--hazard-tape); }
+.maint-banner a { color: var(--on-lime); font-weight: 700; text-decoration: underline; }
+/* The tape: diagonal yellow and brown stripes, like the barrier tape on a site being repaired. */
+:root { --hazard-tape: repeating-linear-gradient(-45deg, var(--hazard) 0 11px, var(--hazard-ink) 11px 22px); }
+/* The button that closes the site: a strip of barrier tape (yellow and the site's brown), with its words on a small brown label
+   in the middle, in yellow, so the stripes show all round and the words stay crisp. It lifts on hover and presses in on click. */
+.hazard-btn { display: inline-grid; place-items: center; padding: 8px 13px; border-radius: 12px; border: 1.5px solid var(--hazard-ink);
+  background: var(--hazard-tape); color: var(--hazard); box-shadow: 3px 3px 0 var(--hazard-ink); transition: transform .12s ease-out, box-shadow .12s ease-out; }
+.hazard-btn span { display: block; padding: 5px 11px; border-radius: 7px; background: var(--hazard-ink); color: var(--hazard);
+  font-size: .92rem; font-weight: 800; letter-spacing: .01em; line-height: 1.2; box-shadow: 0 0 0 2px var(--hazard); }
+.hazard-btn:hover:not(:disabled) { background: var(--hazard-tape); color: var(--hazard); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--hazard-ink); }
+.hazard-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hazard-ink); }
+.hazard-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.card.admin-dialog.hazard { box-shadow: 6px 6px 0 var(--hazard); }
+.card.maint-switch { position: relative; isolation: isolate; overflow: hidden; max-width: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 14px 0; padding: 18px 20px; }
+.card.maint-switch h3 { margin: 0 0 4px; }
+.card.maint-switch .note { margin: 0; }
+.card.maint-switch.on { background: var(--banner-tint); border-color: var(--ink); }
+/* While the site is closed, the tape fades in from the bottom-left corner of the card. */
+.card.maint-switch.on::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hazard-tape); opacity: .9;
+  -webkit-mask: radial-gradient(130% 150% at 0% 100%, black 0, transparent 42%); mask: radial-gradient(130% 150% at 0% 100%, black 0, transparent 42%); }
