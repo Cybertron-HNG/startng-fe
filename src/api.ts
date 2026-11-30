@@ -485,6 +485,9 @@ export const admin = {
   developer: (t: string | null, id: number) => call<Developer>(t, `/admin/developers/${id}`),
   contact: (t: string | null, id: number, issue: string, game_name: string | null, report_id: number | null) =>
     call<Developer>(t, `/admin/developers/${id}/contacts`, send("POST", { issue, game_name, report_id })),
+  /** Email the developer from start.ng (startng-be app/features/email/developer_mail.py); it counts as a contact. */
+  emailDeveloper: (t: string | null, id: number, body: { subject: string; message: string; game_name: string | null; report_id: number | null }) =>
+    call<Developer>(t, `/admin/developers/${id}/email`, send("POST", body)),
   block: (t: string | null, id: number) => call<Developer>(t, `/admin/developers/${id}/block`, send("POST")),
   unblock: (t: string | null, id: number) => call<Developer>(t, `/admin/developers/${id}/unblock`, send("POST")),
   deleteDeveloper: (t: string | null, id: number) => call<void>(t, `/admin/developers/${id}`, send("DELETE")),
