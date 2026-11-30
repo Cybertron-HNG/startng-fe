@@ -1168,3 +1168,30 @@ option { background: var(--card); color: var(--ink); }
 .log-filters label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
 .log-filters .datefield-button { min-width: 168px; padding: 7px 12px; font-size: .9rem; }
 .log-count { margin: 10px 0 6px; color: var(--muted); font-size: .85rem; }
+
+/* Maintenance mode (src/maintenance.tsx): the page everyone but admins sees while the site is closed, the banner admins see
+   past it, and the switch in Admin > Maintenance. */
+.maint { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 32px 16px; background: var(--bg); }
+.maint-card { width: 100%; max-width: 520px; display: grid; justify-items: center; gap: 14px; padding: 36px 28px 30px; text-align: center;
+  background: var(--card); border: 1.5px solid var(--ink); border-radius: 28px; box-shadow: 8px 8px 0 var(--lime); }
+.maint-logo { margin-bottom: 4px; }
+.maint-art { width: 168px; height: auto; margin: 4px 0 2px; }
+.maint-art-mark { fill: var(--lime); }
+.maint-art-play { fill: var(--on-lime); }
+.maint-art-dash { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 7 7; }
+.maint-art-tool { fill: var(--ink); }
+.maint h1 { margin: 0; font-size: clamp(1.7rem, 6vw, 2.3rem); line-height: 1.05; letter-spacing: -.04em; text-wrap: balance; }
+.maint-lead { margin: 0; max-width: 34ch; font-size: 1.08rem; line-height: 1.5; color: var(--text-2); }
+.maint-small { margin: 0; font-size: .9rem; color: var(--muted); }
+.maint-small a { color: var(--ink); text-decoration: underline; }
+.maint-admin { width: 100%; display: grid; gap: 12px; justify-items: center; margin-top: 8px; padding: 16px; border-radius: 16px; background: var(--banner-tint); }
+.maint-admin p { margin: 0; font-size: .95rem; line-height: 1.45; }
+.maint-signin { margin-top: 6px; font-size: .88rem; color: var(--muted); }
+.maint-google { display: grid; gap: 8px; justify-items: center; margin-top: 4px; }
+.maint-banner { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px;
+  padding: 9px 16px; background: var(--lime); color: var(--on-lime); font-size: .92rem; text-align: center; border-bottom: 1.5px solid var(--ink); }
+.maint-banner a { color: var(--on-lime); font-weight: 700; text-decoration: underline; }
+.card.maint-switch { max-width: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 14px 0; padding: 18px 20px; }
+.card.maint-switch h3 { margin: 0 0 4px; }
+.card.maint-switch .note { margin: 0; }
+.card.maint-switch.on { background: var(--banner-tint); border-color: var(--ink); }

@@ -10,6 +10,7 @@ import { initAnalytics } from "./analytics";
 import "./features"; // every feature registers its pages, card parts and admin tabs (src/features/index.ts)
 import FeatureGate from "./features/FeatureGate";
 import { findPage } from "./features/registry";
+import { adminPassed, getMaintenance, MaintenanceBanner, MaintenanceScreen, sendSignInWithEveryCall } from "./maintenance";
 import "./styles.css";
 
 // The Hangout (start.ng's own game, with three.js) loads only when someone opens it.
@@ -47,57 +48,80 @@ const isNotFoundPage = document.querySelector('meta[name="robots"]')?.getAttribu
 // /connect is loaded invisibly by games, so it renders nothing.
 if (location.pathname === "/connect") {
   serveConnect();
-} else if (CATEGORY_PATH.test(location.pathname) && !isNotFoundPage) {
-  // React does not start here: the server's page is the page, for everyone. If it could not be written (the plain page came
-  // back, with nothing in it), go to the games. nginx serves a missing category as the 404 page: that one stays as it is.
-  if (!document.querySelector(".tags-page")) location.replace("/games");
-} else if (GAME_SUB_PATH.test(location.pathname) && !isNotFoundPage) {
-  // React does not start here: the server's page is the page, for everyone. If the server could not write it (the plain
-  // page came back, with nothing in it), go to the game's own page instead of showing nothing.
-  if (!document.querySelector(".game-sub")) location.replace(`/games/${location.pathname.match(GAME_SUB_PATH)![1]}`);
-} else if (INDIE_SUB_PATH.test(location.pathname) && !isNotFoundPage) {
-  // The same for a game by an independent creator: if the server could not write the page, go to the game's own page.
-  if (!document.querySelector(".game-sub")) location.replace(`/creators/${location.pathname.match(INDIE_SUB_PATH)![1]}`);
 } else {
-  const path = location.pathname;
-  const feature = findPage(path); // a feature's page (src/features), shown only while its flag is on
-  ReactDOM.createRoot(document.getElementById("root")!).render(
-    <React.StrictMode>
-      {HOME_PATHS.includes(path) || APPROVE_PATH.test(path) || GAMES_PATHS.includes(path) || CREATORS_PATHS.includes(path) || TOURNAMENT_PATHS.includes(path) || LEADERBOARD_PATHS.includes(path) || GAME_PATH.test(path) || INDIE_PATH.test(path) ? (
-        <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""}>
-          <App
-            view={INDIE_PATH.test(path) ? "indie" : GAME_PATH.test(path) ? "game" : GAMES_PATHS.includes(path) ? "games" : CREATORS_PATHS.includes(path) ? "creators" : TOURNAMENT_PATHS.includes(path) ? "tournament" : LEADERBOARD_PATHS.includes(path) ? "leaderboard" : "home"}
-            gameName={path.match(GAME_PATH)?.[1]}
-            indieId={Number(path.match(INDIE_PATH)?.[1]) || undefined}
-          />
-        </GoogleOAuthProvider>
-      ) : path === HANGOUT_PATH ? (
-        <Suspense fallback={null}>
-          <Hangout />
-        </Suspense>
-      ) : ADMIN_PATHS.includes(path) ? (
-        <Suspense fallback={null}>
-          <Admin />
-        </Suspense>
-      ) : DOCS_PATHS.includes(path) ? (
-        <Docs />
-      ) : ABOUT_PATHS.includes(path) ? (
-        <About />
-      ) : feature?.page.shell === "app" ? (
-        <FeatureGate feature={feature.page.feature} off={<NotFound />}>
+  // Maintenance mode (src/maintenance.tsx): asked before anything is drawn. While it's on, every page is the maintenance page,
+  // except for an admin who chose to go through, who gets the site with a banner on top. If the API can't say, the site opens.
+  void getMaintenance().then((m) => {
+    if (m?.on && !adminPassed(m)) {
+      ReactDOM.createRoot(document.getElementById("root")!).render(
+        <React.StrictMode>
           <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""}>
-            <App view="feature" featurePage={feature} />
+            <MaintenanceScreen m={m} onPass={() => location.reload()} />
           </GoogleOAuthProvider>
-        </FeatureGate>
-      ) : feature ? (
-        <FeatureGate feature={feature.page.feature} off={<NotFound />}>
+        </React.StrictMode>,
+      );
+    } else {
+      if (m?.on) sendSignInWithEveryCall();
+      start(!!m?.on);
+    }
+  });
+}
+
+/** The site itself: the page for this address. `closed`: maintenance mode is on and an admin went through (a banner says so). */
+function start(closed: boolean) {
+  if (CATEGORY_PATH.test(location.pathname) && !isNotFoundPage) {
+    // React does not start here: the server's page is the page, for everyone. If it could not be written (the plain page came
+    // back, with nothing in it), go to the games. nginx serves a missing category as the 404 page: that one stays as it is.
+    if (!document.querySelector(".tags-page")) location.replace("/games");
+  } else if (GAME_SUB_PATH.test(location.pathname) && !isNotFoundPage) {
+    // React does not start here: the server's page is the page, for everyone. If the server could not write it (the plain
+    // page came back, with nothing in it), go to the game's own page instead of showing nothing.
+    if (!document.querySelector(".game-sub")) location.replace(`/games/${location.pathname.match(GAME_SUB_PATH)![1]}`);
+  } else if (INDIE_SUB_PATH.test(location.pathname) && !isNotFoundPage) {
+    // The same for a game by an independent creator: if the server could not write the page, go to the game's own page.
+    if (!document.querySelector(".game-sub")) location.replace(`/creators/${location.pathname.match(INDIE_SUB_PATH)![1]}`);
+  } else {
+    const path = location.pathname;
+    const feature = findPage(path); // a feature's page (src/features), shown only while its flag is on
+    ReactDOM.createRoot(document.getElementById("root")!).render(
+      <React.StrictMode>
+        {closed && <MaintenanceBanner />}
+        {HOME_PATHS.includes(path) || APPROVE_PATH.test(path) || GAMES_PATHS.includes(path) || CREATORS_PATHS.includes(path) || TOURNAMENT_PATHS.includes(path) || LEADERBOARD_PATHS.includes(path) || GAME_PATH.test(path) || INDIE_PATH.test(path) ? (
+          <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""}>
+            <App
+              view={INDIE_PATH.test(path) ? "indie" : GAME_PATH.test(path) ? "game" : GAMES_PATHS.includes(path) ? "games" : CREATORS_PATHS.includes(path) ? "creators" : TOURNAMENT_PATHS.includes(path) ? "tournament" : LEADERBOARD_PATHS.includes(path) ? "leaderboard" : "home"}
+              gameName={path.match(GAME_PATH)?.[1]}
+              indieId={Number(path.match(INDIE_PATH)?.[1]) || undefined}
+            />
+          </GoogleOAuthProvider>
+        ) : path === HANGOUT_PATH ? (
           <Suspense fallback={null}>
-            <feature.page.Component user={null} onSignIn={() => location.assign("/?signin")} params={feature.params} />
+            <Hangout />
           </Suspense>
-        </FeatureGate>
-      ) : (
-        <NotFound />
-      )}
-    </React.StrictMode>
-  );
+        ) : ADMIN_PATHS.includes(path) ? (
+          <Suspense fallback={null}>
+            <Admin />
+          </Suspense>
+        ) : DOCS_PATHS.includes(path) ? (
+          <Docs />
+        ) : ABOUT_PATHS.includes(path) ? (
+          <About />
+        ) : feature?.page.shell === "app" ? (
+          <FeatureGate feature={feature.page.feature} off={<NotFound />}>
+            <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ""}>
+              <App view="feature" featurePage={feature} />
+            </GoogleOAuthProvider>
+          </FeatureGate>
+        ) : feature ? (
+          <FeatureGate feature={feature.page.feature} off={<NotFound />}>
+            <Suspense fallback={null}>
+              <feature.page.Component user={null} onSignIn={() => location.assign("/?signin")} params={feature.params} />
+            </Suspense>
+          </FeatureGate>
+        ) : (
+          <NotFound />
+        )}
+      </React.StrictMode>
+    );
+  }
 }
