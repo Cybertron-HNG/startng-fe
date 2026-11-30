@@ -36,11 +36,43 @@ window.fetch = async (...args: Parameters<typeof fetch>) => {
   return res;
 };
 
-// The user for a saved token, or null if the token is missing, expired or invalid.
+// The sign-in's backup cookie (startng-be app/routers/session_cookie.py). Safari, on every iPhone, deletes what a site's scripts
+// saved (the token in localStorage) after 7 days away, but keeps a cookie the server set for its own site. These go to
+// start.ng/_auth/session, start.ng's own address (nginx forwards them to the API), so the cookie belongs to start.ng.
+const SESSION = "/_auth/session";
+const SAVED_AT = "sessionSavedAt"; // when the cookie was last renewed, so it's done once a day, not on every visit
+/** Back up this sign-in in the cookie (and renew it): after signing in, and once a day while signed in. Never fails loudly. */
+export function saveSession(token: string, force = false): void {
+  try {
+    if (!force && Date.now() - Number(localStorage.getItem(SAVED_AT) || 0) < 86_400_000) return;
+    localStorage.setItem(SAVED_AT, String(Date.now()));
+  } catch { /* storage blocked: save anyway */ }
+  fetch(SESSION, { method: "POST", headers: { Authorization: `Bearer ${token}` }, credentials: "same-origin" }).catch(() => {});
+}
+/** The saved sign-in is gone (Safari cleared it): a fresh one from the cookie, or null when there's none. */
+export async function restoreSession(): Promise<TokenResponse | null> {
+  try {
+    const res = await fetch(`${SESSION}/restore`, { method: "POST", credentials: "same-origin" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+/** Signing out: the cookie goes too, or the next visit would bring the sign-in back. */
+export function forgetSession(): void {
+  try { localStorage.removeItem(SAVED_AT); } catch { /* nothing saved */ }
+  fetch(SESSION, { method: "DELETE", credentials: "same-origin" }).catch(() => {});
+}
+
+// The user for a saved token, or null when there's no sign-in: no token, or the API says it's over (401: expired, invalid, or
+// the account was blocked). Any other failure (the API restarting during a deploy, a slow phone connection, too many requests)
+// throws instead, so callers keep the saved sign-in and ask again rather than signing the player out.
 export async function me(token: string | null): Promise<User | null> {
   if (!token) return null;
   const res = await fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
-  return res.ok ? res.json() : null;
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error(`Couldn't check the sign-in right now (${res.status})`);
+  return res.json();
 }
 
 // A game published with POST /games/publish. cover_url is its card picture (null = none yet).
@@ -485,6 +517,9 @@ export const admin = {
   developer: (t: string | null, id: number) => call<Developer>(t, `/admin/developers/${id}`),
   contact: (t: string | null, id: number, issue: string, game_name: string | null, report_id: number | null) =>
     call<Developer>(t, `/admin/developers/${id}/contacts`, send("POST", { issue, game_name, report_id })),
+  /** Email the developer from start.ng (startng-be app/features/email/developer_mail.py); it counts as a contact. */
+  emailDeveloper: (t: string | null, id: number, body: { subject: string; message: string; game_name: string | null; report_id: number | null }) =>
+    call<Developer>(t, `/admin/developers/${id}/email`, send("POST", body)),
   block: (t: string | null, id: number) => call<Developer>(t, `/admin/developers/${id}/block`, send("POST")),
   unblock: (t: string | null, id: number) => call<Developer>(t, `/admin/developers/${id}/unblock`, send("POST")),
   deleteDeveloper: (t: string | null, id: number) => call<void>(t, `/admin/developers/${id}`, send("DELETE")),
