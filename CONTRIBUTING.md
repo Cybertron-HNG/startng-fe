@@ -66,7 +66,7 @@ Today these pages are written by the API:
 1. **Nothing for Google only.** Every word, heading, link and number the API writes must be on the React page when it loads, with no sign-in and no clicks beyond opening a dropdown. No hidden text, no extra keywords, no text in a colour or size people can't read.
 2. **Nothing missing either.** The main content people see (headings, the games listed, the About and questions) must be in the server version too.
 3. **Same words.** Copy lives once in each repo and is kept identical: `src/home-copy.ts` and `HOME_ABOUT` / `HOME_QUESTIONS` in `pages.py`, and so on. Change one, change the other in the same pair of PRs.
-4. **Same data, same order, same counts.** The server uses the same query as the API endpoint React reads (hidden games left out, same sort) and the same numbers: games per page, games on the homepage, games in the A to Z list. These constants carry a comment naming their twin (for example `PER_PAGE` in `pages.py` and in `src/App.tsx`). Change both.
+4. **Same data, same order, same counts.** The server uses the same query as the API endpoint React reads (hidden games left out, same sort) and the same numbers: games per page and games on the homepage. These constants carry a comment naming their twin (for example `PER_PAGE` in `pages.py` and in `src/App.tsx`). Change both.
 5. **Same links.** The same addresses in the same places, as real `<a href>` links Google can follow, never a click handler only.
 6. **Same structure.** One `h1` with the same text, the same heading levels and the same class names, so the server version also looks right while the app loads.
 7. **Everyone gets the same page.** Never change what is served based on the user agent, bot detection or country.
