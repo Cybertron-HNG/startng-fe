@@ -264,7 +264,8 @@ type AskFn = (a: Ask) => Promise<string | null>;
 
 function ReportsTab({ can, ask }: AdminTabProps) {
   const { data, error, reload } = useLoad<ReviewGame[]>(() => admin.review(token()), []);
-  const [devId, setDevId] = useState<number | null>(null);
+  // The developer box: opened from a developer's name, or from "Contact developer" on a report (which fills in the email).
+  const [dev, setDev] = useState<DevContext | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
 
@@ -299,14 +300,9 @@ function ReportsTab({ can, ask }: AdminTabProps) {
     if (note !== null) act(() => admin.restore(token(), g.name, note));
   }
 
-  async function contact(g: ReviewGame, r: Report) {
-    const issue = await ask({
-      title: `Contact ${g.developer}`,
-      body: <>Reach out to them by email, Slack or anywhere else, then save it here. After 3 issues you can block or delete them.</>,
-      confirm: "Save contact",
-      input: { label: "What was it about?", initial: `${reasonLabel(r.reason)}${r.details ? `: ${r.details}` : ""}`, required: true },
-    });
-    if (issue) act(() => admin.contact(token(), g.developer_id, issue, g.name, r.id));
+  function contact(g: ReviewGame, r: Report) {
+    setDev({ id: g.developer_id, game: g.name, reportId: r.id,
+      message: `We had a report about ${titleOf(g.name)} on start.ng: ${reasonLabel(r.reason).toLowerCase()}${r.details ? ` (${r.details})` : ""}.` });
   }
 
   const waiting = data?.filter((g) => !g.hidden) ?? [];
@@ -319,7 +315,7 @@ function ReportsTab({ can, ask }: AdminTabProps) {
           <h3><a href={`/games/${g.name}`} target="_blank" rel="noreferrer">{titleOf(g.name)}</a>
             {g.hidden ? <span className={`pill ${g.hidden}`}>hidden · {g.hidden}</span> : <span className="pill waiting">{g.open_reports} waiting</span>}</h3>
           <p className="note">
-            by <button type="button" className="link" onClick={() => setDevId(g.developer_id)}>{g.developer}</button>
+            by <button type="button" className="link" onClick={() => setDev({ id: g.developer_id, game: g.name })}>{g.developer}</button>
             {" "}· contacted {g.developer_contacts} of 3{g.hidden_at ? ` · hidden ${when(g.hidden_at)}` : ""}
           </p>
         </div>
@@ -359,14 +355,22 @@ function ReportsTab({ can, ask }: AdminTabProps) {
       <p className="note">Off start.ng after an approved report, an admin's flag, or because their developer is blocked.</p>
       {data && hidden.length === 0 && <p className="empty">Nothing's hidden.</p>}
       <div className="admin-list">{list(hidden)}</div>
-      {devId !== null && <DeveloperDialog id={devId} can={can} ask={ask} onClose={() => { setDevId(null); reload(); }} />}
+      {dev !== null && <DeveloperDialog {...dev} can={can} ask={ask} onClose={() => { setDev(null); reload(); }} />}
     </section>
   );
 }
 
-function DeveloperDialog({ id, can, ask, onClose }: { id: number; can: (p: string) => boolean; ask: AskFn; onClose: () => void }) {
+/** Which developer the box is for, and what it was opened about: a game, and the report when it came from "Contact developer". */
+type DevContext = { id: number; game?: string; reportId?: number; message?: string };
+
+function DeveloperDialog({ id, game, reportId, message, can, ask, onClose }: DevContext & { can: (p: string) => boolean; ask: AskFn; onClose: () => void }) {
   const { data, setData, error } = useLoad<Developer>(() => admin.developer(token(), id), [id]);
+  const isOn = useFeatures();
   const [issue, setIssue] = useState("");
+  const [about, setAbout] = useState(game ?? "");
+  const [subject, setSubject] = useState(game ? `About ${titleOf(game)} on start.ng` : "");
+  const [body, setBody] = useState(message ?? "");
+  const [sent, setSent] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -377,6 +381,12 @@ function DeveloperDialog({ id, can, ask, onClose }: { id: number; can: (p: strin
   }
 
   const name = data ? data.name ?? data.email : "";
+  async function sendEmail() {
+    if (await ask({ title: `Email ${name}?`, body: <>start.ng sends it to {data!.email} within a minute. It counts as one of the {data!.contacts_needed} contacts.</>, confirm: "Send email" }) === null) return;
+    const to = data!.email;
+    act(() => admin.emailDeveloper(token(), id, { subject: subject.trim(), message: body.trim(), game_name: about || null, report_id: about === game ? reportId ?? null : null }),
+      () => { setSent(`Sent to ${to}.`); setBody(""); });
+  }
   async function block() {
     if (await ask({ title: `Block ${name}?`, body: <>They can't sign in or publish, and all {data!.games.length} of their games are hidden. You can unblock them later.</>, confirm: "Block developer", danger: true }) !== null)
       act(() => admin.block(token(), id));
@@ -406,10 +416,30 @@ function DeveloperDialog({ id, can, ask, onClose }: { id: number; can: (p: strin
             <ul className="admin-contacts">
               {data.contacts.map((c) => <li key={c.id}>{c.issue} <span className="note">— {c.admin_email}, {when(c.created_at)}{c.game_name ? ` · ${c.game_name}` : ""}</span></li>)}
             </ul>
+            {can("developers.contact") && isOn("email") && !data.blocked_at && (
+              <form className="admin-email" onSubmit={(e) => { e.preventDefault(); sendEmail(); }}>
+                <h4>Email them</h4>
+                <p className="note">From start.ng, in its usual email. They're greeted by name, and the game you pick is linked under your message.</p>
+                {data.games.length > 0 && (
+                  <label className="field"><span>About</span>
+                    <select value={about} onChange={(e) => setAbout(e.target.value)}>
+                      <option value="">No game in particular</option>
+                      {data.games.map((g) => <option key={g} value={g}>{titleOf(g)}</option>)}
+                    </select>
+                  </label>
+                )}
+                <label className="field"><span>Subject</span><input value={subject} onChange={(e) => setSubject(e.target.value)} minLength={3} maxLength={120} required /></label>
+                <label className="field"><span>Message</span><textarea value={body} onChange={(e) => { setBody(e.target.value); setSent(""); }} rows={6} minLength={10} maxLength={4000} required placeholder="What's wrong, and what they can do about it." /></label>
+                <div className="admin-email-foot">
+                  <button type="submit" disabled={busy || subject.trim().length < 3 || body.trim().length < 10}>Send email</button>
+                  {sent && <span className="note" role="status">{sent}</span>}
+                </div>
+              </form>
+            )}
             {can("developers.contact") && (
               <form className="admin-inline" onSubmit={(e) => { e.preventDefault(); if (issue.trim()) act(() => admin.contact(token(), id, issue.trim(), null, null), () => setIssue("")); }}>
-                <input id="contact-issue" value={issue} onChange={(e) => setIssue(e.target.value)} placeholder="What did you reach out about?" maxLength={2000} />
-                <button type="submit" disabled={busy || issue.trim().length < 3}>Record</button>
+                <input id="contact-issue" value={issue} onChange={(e) => setIssue(e.target.value)} placeholder={isOn("email") ? "Reached them another way? What about?" : "What did you reach out about?"} aria-label="Record a contact made another way" maxLength={2000} />
+                <button type="submit" className="ghost" disabled={busy || issue.trim().length < 3}>Record</button>
               </form>
             )}
             <div className="row-actions">
