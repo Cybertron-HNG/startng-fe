@@ -43,9 +43,6 @@ if (openProfile || openSignIn || openFavorites) history.replaceState(null, "", l
 
 // The homepage shows the first few games; /games has them all, a page at a time.
 const HOME_GAMES = 8;
-// Under them, every game by name, A to Z (the API writes the same list for search engines: HOME_GAMES_LISTED).
-const AZ_GAMES = 200;
-const byTitle = (g: Game) => g.title.toLowerCase(); // plain code-point order, the same as the API's sort
 const PER_PAGE = 20;
 const pageFromUrl = () => Math.max(1, Number.parseInt(new URLSearchParams(location.search).get("page") ?? "1", 10) || 1);
 
@@ -473,16 +470,6 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
                 <a className="btn" href="/games">See all {cards.length} games →</a>
               </div>
             )
-          )}
-          {view === "home" && community.length > 0 && (
-            <details className="az-games">
-              <summary>Every game on start.ng, A to Z ({community.length})</summary>
-              <ul>
-                {[...community].sort((a, b) => byTitle(a) < byTitle(b) ? -1 : byTitle(a) > byTitle(b) ? 1 : 0).slice(0, AZ_GAMES).map((g) => (
-                  <li key={g.slug}><a href={`/games/${g.slug}`}>{g.title}</a> <span>by {g.by}</span></li>
-                ))}
-              </ul>
-            </details>
           )}
         </section>
         )}
