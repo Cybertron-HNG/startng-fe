@@ -10,6 +10,7 @@ import Boundary from "./features/Boundary";
 import { useFeatures } from "./features/flags";
 import { adminTabPartsFor, allAdminTabs, registerAdminTab, type AdminTabProps } from "./features/registry";
 import Pagination from "./Pagination";
+import { adminMaintenance, switchMaintenance, type Maintenance } from "./maintenance";
 
 // start.ng/admin. Only admins get past the first check: super admins (SUPER_ADMIN_EMAILS on the API) and the admins
 // they add by email. There's no admin sign-up: admins sign in to start.ng with Google, then come here.
@@ -37,6 +38,7 @@ type Ask = {
   body?: React.ReactNode;
   confirm: string; // the button, e.g. "Hide game"
   danger?: boolean;
+  hazard?: boolean; // the yellow and brown tape button: closing the site for maintenance
   input?: { label: string; placeholder?: string; initial?: string; required?: boolean };
   typeToConfirm?: string; // the admin must type this word first (for things that can't be undone)
 };
@@ -62,7 +64,7 @@ function Dialog({ ask, onClose }: { ask: Ask; onClose: (v: string | null) => voi
   const blocked = (ask.input?.required && !text.trim()) || (ask.typeToConfirm !== undefined && typed !== ask.typeToConfirm);
   return (
     <div className="overlay" onClick={() => onClose(null)}>
-      <form className={`card admin-dialog ${ask.danger ? "danger" : ""}`} role="alertdialog" aria-modal="true" aria-labelledby="dialog-title"
+      <form className={`card admin-dialog ${ask.danger ? "danger" : ""} ${ask.hazard ? "hazard" : ""}`} role="alertdialog" aria-modal="true" aria-labelledby="dialog-title"
         onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (!blocked) onClose(text.trim()); }}>
         <div className="card-head">
           <h3 id="dialog-title">{ask.title}</h3>
@@ -85,8 +87,8 @@ function Dialog({ ask, onClose }: { ask: Ask; onClose: (v: string | null) => voi
         )}
         <div className="dialog-actions">
           <button type="button" className="ghost" onClick={() => onClose(null)}>Cancel</button>
-          <button type="submit" className={ask.danger ? "danger" : undefined} disabled={blocked}
-            ref={(el) => { if (el && !ask.input && ask.typeToConfirm === undefined) first.current = el; }}>{ask.confirm}</button>
+          <button type="submit" className={ask.hazard ? "hazard-btn" : ask.danger ? "danger" : undefined} disabled={blocked}
+            ref={(el) => { if (el && !ask.input && ask.typeToConfirm === undefined) first.current = el; }}>{ask.hazard ? <span>{ask.confirm}</span> : ask.confirm}</button>
         </div>
       </form>
     </div>
@@ -729,6 +731,50 @@ function describe(e: LogEntry): React.ReactNode {
   }
 }
 
+// ---- maintenance mode: close start.ng to everyone but admins (src/maintenance.tsx, startng-be app/maintenance.py)
+
+function MaintenanceTab({ ask }: AdminTabProps) {
+  const { data, setData, error } = useLoad<Maintenance>(() => adminMaintenance(token()), []);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  async function flip(on: boolean) {
+    const sure = await ask(on
+      ? { title: "Close start.ng for maintenance?", body: <>Everyone who isn't an admin sees only the maintenance page, and the API turns their requests away (games can't save scores). Admins can still use the whole site. It takes a few seconds to reach every server.</>, confirm: "Close the site", hazard: true }
+      : { title: "Open start.ng again?", body: <>Everyone can use the site again within a few seconds.</>, confirm: "Open the site" });
+    if (sure === null) return;
+    setBusy(true);
+    setActionError("");
+    try {
+      setData(await switchMaintenance(token(), on));
+      location.reload(); // the banner and the maintenance page are decided when a page loads: show the new state at once
+    } catch (e) { setActionError(e instanceof Error ? e.message : "That didn't work"); } finally { setBusy(false); }
+  }
+
+  return (
+    <section>
+      <h2>Maintenance</h2>
+      <p className="note">Close start.ng while big changes are merged and deployed. Everyone else sees a "we're tuning start.ng up" page; you can still go through and use the site, with a banner on top.</p>
+      <Problem error={error || actionError} />
+      {data && (
+        <div className={`card maint-switch ${data.on ? "on" : ""}`}>
+          <div>
+            <h3>{data.on ? "The site is closed" : "The site is open"}</h3>
+            <p className="note">
+              {data.on ? <>Closed{data.since ? ` ${when(data.since)}` : ""}{data.changed_by ? ` by ${data.changed_by}` : ""}. Only admins can use start.ng.</>
+                : <>Everyone can use start.ng.{data.changed_by && data.since ? ` Last opened ${when(data.since)} by ${data.changed_by}.` : ""}</>}
+            </p>
+          </div>
+          {data.on
+            ? <button type="button" disabled={busy} onClick={() => flip(false)}>Open the site</button>
+            : <button type="button" className="hazard-btn" disabled={busy} onClick={() => flip(true)}><span>Close for maintenance</span></button>}
+        </div>
+      )}
+      <p className="note">Staging and the live site share one database: switching this on from either closes both.</p>
+    </section>
+  );
+}
+
 function LogTab(_: AdminTabProps) {
   const [kind, setKind] = useState<ActivityKind | null>(null);
   const [text, setText] = useState(""); // what is typed; `q` follows it after a short pause
@@ -790,5 +836,6 @@ function LogTab(_: AdminTabProps) {
 registerAdminTab({ feature: null, key: "overview", label: "Overview", order: 0, Component: OverviewTab });
 registerAdminTab({ feature: null, key: "games", label: "Reports", order: 10, permission: "reports.view", Component: ReportsTab });
 registerAdminTab({ feature: null, key: "tournaments", label: "Tournaments", order: 20, permission: "tournaments.view", Component: TournamentsTab });
+registerAdminTab({ feature: null, key: "maintenance", label: "Maintenance", order: 890, superOnly: true, Component: MaintenanceTab });
 registerAdminTab({ feature: null, key: "admins", label: "Admins & roles", order: 900, superOnly: true, Component: AdminsTab });
 registerAdminTab({ feature: null, key: "log", label: "Activity", order: 1000, permission: "log.view", Component: LogTab });
