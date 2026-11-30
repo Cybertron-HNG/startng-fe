@@ -118,9 +118,14 @@ function seoPages(site: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   // VITE_SITE_URL: the public address, for canonical links and previews (default https://start.ng).
-  const site = (loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL || DEFAULT_SITE_URL).replace(/\/$/, "");
+  const env = loadEnv(mode, process.cwd(), "VITE_");
+  const site = (env.VITE_SITE_URL || DEFAULT_SITE_URL).replace(/\/$/, "");
   return {
     plugins: [react(), seoPages(site)],
+    // start.ng/_auth/session is nginx's (nginx.conf): it forwards to the API's /auth/session. The dev server does the same.
+    server: /^https?:\/\//.test(env.VITE_API_URL ?? "") ? {
+      proxy: { "/_auth/session": { target: env.VITE_API_URL, changeOrigin: true, rewrite: (p: string) => p.replace(/^\/_auth/, "/auth") } },
+    } : undefined,
     // three.js (~520 kB) is split into its own chunk and only loads for the character creator and avatar.
     build: { chunkSizeWarningLimit: 600 },
   };

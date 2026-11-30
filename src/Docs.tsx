@@ -1,6 +1,6 @@
 import SiteFooter from "./SiteFooter";
 import { useEffect, useState } from "react";
-import { me, User } from "./api";
+import { forgetSession, me, User } from "./api";
 import AccountMenu from "./AccountMenu";
 import { Markdown, slug } from "./markdown";
 import ThemeToggle from "./ThemeToggle";
@@ -23,6 +23,7 @@ export default function Docs() {
 
   function signOut() {
     localStorage.removeItem("token");
+    forgetSession();
     setUser(null);
     location.assign("/");
   }

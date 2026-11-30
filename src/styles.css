@@ -789,6 +789,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .admin-table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .card.admin-dev, .card.admin-role { max-width: 520px; }
 .card.admin-dev h4 { margin: 6px 0 0; }
+.card.admin-dev { max-height: calc(100vh - 32px); overflow-y: auto; }
+.admin-email { display: grid; gap: 12px; margin: 14px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.admin-email .note { margin: 0; }
+.admin-email textarea { min-height: 132px; }
+.admin-email-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .perms { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .perms legend { font-weight: 700; margin-bottom: 6px; }
 .perms label { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; }
