@@ -124,28 +124,23 @@ export function MaintenanceBanner() {
   );
 }
 
-/** The picture: a spanner and a hammer crossed over a lime circle, on a strip of yellow and brown barrier tape. The tools are
- *  Lucide's "wrench" and "hammer" icons (lucide.dev, ISC licence), drawn large. Colours come from the page, so it works in dark mode. */
+/** The picture: a spanner and a screwdriver crossed (Heroicons' "wrench-screwdriver", heroicons.com, MIT licence) on a lime
+ *  circle, over a strip of yellow and brown barrier tape. Colours come from the page, so it works in dark mode too. */
 function MaintenanceArt() {
   return (
-    <svg className="maint-art" viewBox="0 0 220 176" role="img" aria-label="A spanner and a hammer: start.ng is being repaired">
+    <svg className="maint-art" viewBox="0 0 220 176" role="img" aria-label="A spanner and a screwdriver: start.ng is being repaired">
       <defs>
         <pattern id="maint-tape" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="9" height="18" className="maint-art-tape-y" />
           <rect x="9" width="9" height="18" className="maint-art-tape-k" />
         </pattern>
       </defs>
-      <circle cx="110" cy="76" r="62" className="maint-art-disc" />
-      <g className="maint-art-tool" transform="translate(57 23) scale(4.4)">
-        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      <circle cx="110" cy="74" r="62" className="maint-art-disc" />
+      <g className="maint-art-tool" transform="translate(64 28) scale(3.84)">
+        <path d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z" />
       </g>
-      <g className="maint-art-tool maint-art-hammer" transform="translate(163 23) scale(-4.4 4.4)">
-        <path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9" />
-        <path d="m18 15 4-4" />
-        <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" />
-      </g>
-      <g transform="rotate(-4 110 154)">
-        <rect x="14" y="142" width="192" height="24" rx="3" fill="url(#maint-tape)" className="maint-art-tape" />
+      <g transform="rotate(-3 110 156)">
+        <rect x="22" y="146" width="176" height="20" rx="3" fill="url(#maint-tape)" className="maint-art-tape" />
       </g>
     </svg>
   );
