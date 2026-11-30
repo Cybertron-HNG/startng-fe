@@ -124,16 +124,28 @@ export function MaintenanceBanner() {
   );
 }
 
-/** The picture: start.ng's mark, half built, with a spanner on it. Drawn in the page's colours, so it works in dark mode too. */
+/** The picture: a spanner and a hammer crossed over a lime circle, on a strip of yellow and brown barrier tape. The tools are
+ *  Lucide's "wrench" and "hammer" icons (lucide.dev, ISC licence), drawn large. Colours come from the page, so it works in dark mode. */
 function MaintenanceArt() {
   return (
-    <svg className="maint-art" viewBox="0 0 160 120" role="img" aria-label="start.ng's logo being worked on">
-      <rect x="30" y="18" width="84" height="84" rx="20" className="maint-art-mark" />
-      <path d="M62 44v32c0 2 2.2 3.2 3.9 2.2l25-16c1.6-1 1.6-3.4 0-4.4l-25-16c-1.7-1-3.9.2-3.9 2.2z" className="maint-art-play" />
-      <rect x="30" y="18" width="84" height="84" rx="20" className="maint-art-dash" />
-      <g className="maint-art-tool" transform="rotate(-38 118 76)">
-        <rect x="112" y="60" width="12" height="52" rx="6" />
-        <path d="M106 52a18 18 0 1 0 24 0v14h-8V52h-8v14h-8z" />
+    <svg className="maint-art" viewBox="0 0 220 176" role="img" aria-label="A spanner and a hammer: start.ng is being repaired">
+      <defs>
+        <pattern id="maint-tape" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="9" height="18" className="maint-art-tape-y" />
+          <rect x="9" width="9" height="18" className="maint-art-tape-k" />
+        </pattern>
+      </defs>
+      <circle cx="110" cy="76" r="62" className="maint-art-disc" />
+      <g className="maint-art-tool" transform="translate(57 23) scale(4.4)">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      </g>
+      <g className="maint-art-tool maint-art-hammer" transform="translate(163 23) scale(-4.4 4.4)">
+        <path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9" />
+        <path d="m18 15 4-4" />
+        <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" />
+      </g>
+      <g transform="rotate(-4 110 154)">
+        <rect x="14" y="142" width="192" height="24" rx="3" fill="url(#maint-tape)" className="maint-art-tape" />
       </g>
     </svg>
   );

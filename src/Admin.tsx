@@ -38,6 +38,7 @@ type Ask = {
   body?: React.ReactNode;
   confirm: string; // the button, e.g. "Hide game"
   danger?: boolean;
+  hazard?: boolean; // the yellow and brown tape button: closing the site for maintenance
   input?: { label: string; placeholder?: string; initial?: string; required?: boolean };
   typeToConfirm?: string; // the admin must type this word first (for things that can't be undone)
 };
@@ -63,7 +64,7 @@ function Dialog({ ask, onClose }: { ask: Ask; onClose: (v: string | null) => voi
   const blocked = (ask.input?.required && !text.trim()) || (ask.typeToConfirm !== undefined && typed !== ask.typeToConfirm);
   return (
     <div className="overlay" onClick={() => onClose(null)}>
-      <form className={`card admin-dialog ${ask.danger ? "danger" : ""}`} role="alertdialog" aria-modal="true" aria-labelledby="dialog-title"
+      <form className={`card admin-dialog ${ask.danger ? "danger" : ""} ${ask.hazard ? "hazard" : ""}`} role="alertdialog" aria-modal="true" aria-labelledby="dialog-title"
         onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (!blocked) onClose(text.trim()); }}>
         <div className="card-head">
           <h3 id="dialog-title">{ask.title}</h3>
@@ -86,8 +87,8 @@ function Dialog({ ask, onClose }: { ask: Ask; onClose: (v: string | null) => voi
         )}
         <div className="dialog-actions">
           <button type="button" className="ghost" onClick={() => onClose(null)}>Cancel</button>
-          <button type="submit" className={ask.danger ? "danger" : undefined} disabled={blocked}
-            ref={(el) => { if (el && !ask.input && ask.typeToConfirm === undefined) first.current = el; }}>{ask.confirm}</button>
+          <button type="submit" className={ask.hazard ? "hazard-btn" : ask.danger ? "danger" : undefined} disabled={blocked}
+            ref={(el) => { if (el && !ask.input && ask.typeToConfirm === undefined) first.current = el; }}>{ask.hazard ? <span>{ask.confirm}</span> : ask.confirm}</button>
         </div>
       </form>
     </div>
@@ -739,7 +740,7 @@ function MaintenanceTab({ ask }: AdminTabProps) {
 
   async function flip(on: boolean) {
     const sure = await ask(on
-      ? { title: "Close start.ng for maintenance?", body: <>Everyone who isn't an admin sees only the maintenance page, and the API turns their requests away (games can't save scores). Admins can still use the whole site. It takes a few seconds to reach every server.</>, confirm: "Close the site", danger: true }
+      ? { title: "Close start.ng for maintenance?", body: <>Everyone who isn't an admin sees only the maintenance page, and the API turns their requests away (games can't save scores). Admins can still use the whole site. It takes a few seconds to reach every server.</>, confirm: "Close the site", hazard: true }
       : { title: "Open start.ng again?", body: <>Everyone can use the site again within a few seconds.</>, confirm: "Open the site" });
     if (sure === null) return;
     setBusy(true);
@@ -766,7 +767,7 @@ function MaintenanceTab({ ask }: AdminTabProps) {
           </div>
           {data.on
             ? <button type="button" disabled={busy} onClick={() => flip(false)}>Open the site</button>
-            : <button type="button" className="danger" disabled={busy} onClick={() => flip(true)}>Close for maintenance</button>}
+            : <button type="button" className="hazard-btn" disabled={busy} onClick={() => flip(true)}><span>Close for maintenance</span></button>}
         </div>
       )}
       <p className="note">Staging and the live site share one database: switching this on from either closes both.</p>

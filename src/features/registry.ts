@@ -59,7 +59,7 @@ export type AdminTabProps = {
   access: AdminMe;
   can: (permission: string) => boolean;
   go: (tabKey: string) => void;
-  ask: (a: { title: string; body?: ReactNode; confirm: string; danger?: boolean; input?: { label: string; placeholder?: string; initial?: string; required?: boolean }; typeToConfirm?: string }) => Promise<string | null>;
+  ask: (a: { title: string; body?: ReactNode; confirm: string; danger?: boolean; hazard?: boolean; input?: { label: string; placeholder?: string; initial?: string; required?: boolean }; typeToConfirm?: string }) => Promise<string | null>;
 };
 export type AdminTab = {
   feature: string | null; // its flag (null: part of the admin page itself)
