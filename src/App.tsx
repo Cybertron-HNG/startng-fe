@@ -1,7 +1,7 @@
 import SiteFooter from "./SiteFooter";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
-import { adminMe, AdminMe, approvePendingGame, getGameSession, trackPlay, getPendingGame, googleLogin, listGames, me, myGames, PendingGameInfo, saveCharacter, TokenResponse, User } from "./api";
+import { adminMe, AdminMe, approvePendingGame, getGameSession, trackPlay, forgetSession, getPendingGame, googleLogin, listGames, me, myGames, PendingGameInfo, restoreSession, saveCharacter, saveSession, TokenResponse, User } from "./api";
 import AccountMenu from "./AccountMenu";
 import { analytics } from "./analytics";
 import Favorites, { FavoriteButton, gameKey, useFavorites } from "./Favorites";
@@ -43,6 +43,8 @@ if (openProfile || openSignIn || openFavorites) history.replaceState(null, "", l
 
 // The homepage shows the first few games; /games has them all, a page at a time.
 const HOME_GAMES = 8;
+// When the API can't answer whether a saved sign-in is still good, ask again after these waits (then on the next visit to the tab).
+const RESTORE_RETRIES_MS = [2_000, 5_000, 15_000];
 const PER_PAGE = 20;
 const pageFromUrl = () => Math.max(1, Number.parseInt(new URLSearchParams(location.search).get("page") ?? "1", 10) || 1);
 
@@ -72,7 +74,7 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
   const [q, setQ] = useState(queryFromUrl); // /games search
   const [favoritesOpen, setFavoritesOpen] = useState(openFavorites);
   const [user, setUser] = useState<User | null>(null);
-  const [checking, setChecking] = useState(() => !!localStorage.getItem("token"));
+  const [checking, setChecking] = useState(true); // until the saved sign-in (or its backup cookie) has been looked at
   // Google sign-in; the first Google sign-in creates the account.
   const [signInOpen, setSignInOpen] = useState(!!returnTo || openSignIn);
   const [remember, setRemember] = useState(true); // "Keep me signed in" in the sign-in box (a year without a visit, instead of a week)
@@ -203,17 +205,54 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
   // A real address for the hero: your own newest game, else the newest game on start.ng.
   const example = myLatest ?? community[0] ?? null;
 
-  // Restore the session from the saved token, so a refresh keeps you signed in.
+  // Restore the session from the saved token, so a refresh keeps you signed in. Only the API saying the sign-in is over signs
+  // you out. When it can't answer right now (a deploy, a slow phone connection), the saved sign-in is kept and asked about again:
+  // a few seconds later, and whenever you come back to the tab or the phone is back online.
+  const [restoreTry, setRestoreTry] = useState(0);
+  const restoreFails = useRef(0);
+  const signedIn = useRef(false);
+  signedIn.current = !!user;
   useEffect(() => {
-    if (!checking) return;
-    me(localStorage.getItem("token"))
+    const token = localStorage.getItem("token");
+    if (signedIn.current) { setChecking(false); return; }
+    let stopped = false;
+    if (!token) {
+      // No saved sign-in (never signed in, signed out, or Safari cleared it): try the backup cookie, once per page load.
+      if (restoreTry !== 0) { setChecking(false); return () => {}; }
+      restoreSession()
+        .then((res) => {
+          if (stopped || !res || localStorage.getItem("token")) return;
+          localStorage.setItem("token", res.access_token);
+          setUser(res.user);
+        })
+        .finally(() => { if (!stopped) setChecking(false); });
+      return () => { stopped = true; };
+    }
+    let retry: number | undefined;
+    me(token)
       .then((u) => {
-        if (u) setUser(u);
-        else localStorage.removeItem("token");
+        if (stopped) return;
+        restoreFails.current = 0;
+        if (u) { setUser(u); saveSession(token); }
+        else if (localStorage.getItem("token") === token) localStorage.removeItem("token"); // not a newer sign-in made meanwhile
       })
-      .catch(() => {})
-      .finally(() => setChecking(false));
-  }, [checking]);
+      .catch(() => {
+        if (stopped || restoreFails.current >= RESTORE_RETRIES_MS.length) return;
+        retry = window.setTimeout(() => setRestoreTry((n) => n + 1), RESTORE_RETRIES_MS[restoreFails.current++]);
+      })
+      .finally(() => { if (!stopped) setChecking(false); });
+    return () => { stopped = true; window.clearTimeout(retry); };
+  }, [restoreTry]);
+  useEffect(() => {
+    const again = () => {
+      if (document.visibilityState !== "visible" || signedIn.current || !localStorage.getItem("token")) return;
+      restoreFails.current = 0;
+      setRestoreTry((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", again);
+    window.addEventListener("online", again);
+    return () => { document.removeEventListener("visibilitychange", again); window.removeEventListener("online", again); };
+  }, []);
 
   // A game picked while signed out: ask "sign in or play as a guest?" (null = not asking).
   const [chosen, setChosen] = useState<Game | null>(null);
@@ -281,6 +320,7 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
   function onSuccess(res: TokenResponse) {
     analytics.login();
     localStorage.setItem("token", res.access_token);
+    saveSession(res.access_token, true);
     setUser(res.user);
     setSignInOpen(false);
     setError("");
@@ -313,6 +353,7 @@ export default function App({ view = "home", gameName, indieId, featurePage }: {
 
   function signOut() {
     localStorage.removeItem("token");
+    forgetSession();
     setUser(null);
     setEditing(false);
   }
